@@ -317,25 +317,31 @@ body{
   }
 
   function renderStack(){
-    const {r10,r15,r20,r30} = ranges(selected);
-    const items = [
-      {k:'+10', cls:'c10', start:r10.start, end:r10.end},
-      {k:'+15', cls:'c15', start:r15.start, end:r15.end},
-      {k:'+20', cls:'c20', start:r20.start, end:r20.end},
-      {k:'+30', cls:'c30', start:r30.start, end:r30.end},
-    ];
-    stack.innerHTML='';
-    items.forEach(it=>{
-      const row=document.createElement('div'); row.className='proj';
-      const chip=document.createElement('span'); chip.className=`chip ${it.cls}`; chip.textContent=it.k;
-      const iLab=document.createElement('span'); iLab.className='klabel'; iLab.textContent='Inicio:';
-      const iDate=document.createElement('span'); iDate.className='kdate'; iDate.textContent=fmt(it.start);
-      const fLab=document.createElement('span'); fLab.className='klabel'; fLab.textContent='Fim:';
-      const fDate=document.createElement('span'); fDate.className='kdate'; fDate.textContent=fmt(it.end);
-      row.append(chip, iLab, iDate, fLab, fDate);
-      stack.appendChild(row);
-    });
-  }
+  // helper: cria um range cumulativo [Inicio .. Inicio+(n-1)]
+  const mk = (n) => ({
+    k: `+${n}`,
+    cls: n===10 ? 'c10' : n===15 ? 'c15' : n===20 ? 'c20' : 'c30',
+    start: new Date(selected),
+    end: addDays(selected, n - 1)
+  });
+
+  const items = [mk(10), mk(15), mk(20), mk(30)];
+
+  stack.innerHTML = '';
+  items.forEach(it => {
+    const row = document.createElement('div'); row.className = 'proj';
+    const chip = document.createElement('span'); chip.className = `chip ${it.cls}`; chip.textContent = it.k;
+
+    const iLab  = document.createElement('span'); iLab.className  = 'klabel'; iLab.textContent = 'Inicio:';
+    const iDate = document.createElement('span'); iDate.className = 'kdate';  iDate.textContent = fmt(it.start);
+
+    const fLab  = document.createElement('span'); fLab.className  = 'klabel'; fLab.textContent = 'Fim:';
+    const fDate = document.createElement('span'); fDate.className = 'kdate';  fDate.textContent = fmt(it.end);
+
+    row.append(chip, iLab, iDate, fLab, fDate);
+    stack.appendChild(row);
+  });
+}
 
   function boot(){ fillMonthYear(); syncDropdowns(); recompute(); initialRender(); }
   boot();
@@ -343,3 +349,4 @@ body{
 </script>
 </body>
 </html>
+
