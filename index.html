@@ -173,9 +173,10 @@
   let endpoints = {};
   let segs = { '10':new Set(), '15':new Set(), '20':new Set(), '30':new Set() };
 
-  // segmento para trás e data de solicitação
+  // segmento para trás e datas de solicitação
   let backSeg = new Set();
-  let requestDate = null; // SOLICITAÇÃO
+  let requestDate = null;   // SOLICITAÇÃO 45 dias antes
+  let requestDate30 = null; // marcação dos 30 dias antes
 
   let anchor = {year: selected.getFullYear(), month: selected.getMonth()};
   let startIndex = -9, endIndex = 9; let monthHeight = 0;
@@ -226,10 +227,10 @@
     return {'10':S10,'15':S15,'20':S20,'30':S30};
   }
 
-  // preenche os 30 dias anteriores ao início
+  // preenche os 45 dias anteriores ao início
   function fillBackSegment(base){
     const S = new Set();
-    const start = addDays(base, -30);
+    const start = addDays(base, -45);
     const end   = addDays(base, -1);
     for(let d=new Date(start); d<=end; d=addDays(d,1)) S.add(toISO(d));
     return S;
@@ -239,7 +240,8 @@
     endpoints = makeEndpoints(selected);
     segs = fillSegments(selected);
 
-    requestDate = addDays(selected, -30);
+    requestDate = addDays(selected, -45);
+    requestDate30 = addDays(selected, -30);
     backSeg = fillBackSegment(selected);
 
     renderStack();
@@ -342,13 +344,15 @@
         el.appendChild(b);
       }
 
-      // marca a data de solicitação
-      if (requestDate && sameDate(d, requestDate)) {
-        el.classList.add('solicitacao');
-        const b=document.createElement('div');
-        b.className='badge-solic'; b.textContent='Solicit';
-        el.appendChild(b);
-      }
+      // marca as datas de solicitação (45 e 30 dias antes)
+      [[requestDate,'Solic 45'],[requestDate30,'Solic 30']].forEach(([rd,label])=>{
+        if (rd && sameDate(d, rd)) {
+          el.classList.add('solicitacao');
+          const b=document.createElement('div');
+          b.className='badge-solic'; b.textContent=label;
+          el.appendChild(b);
+        }
+      });
 
       const e = endpoints[iso];
       if (e) {
@@ -377,8 +381,8 @@
       el.oncontextmenu = (ev)=>{
         ev.preventDefault();
         try{ clickSound.currentTime=0; clickSound.play(); }catch(_){ }
-        // se o usuário clica num dia como solicitação, o início das férias é +30 dias depois
-        const inicio = addDays(d, 30);
+        // se o usuário clica num dia como solicitação, o início das férias é +45 dias depois
+        const inicio = addDays(d, 45);
         selectDate(inicio, true);
         showToast(`Solicitação em ${fmt(d)} → Início em ${fmt(inicio)}`);
         return false;
@@ -511,18 +515,20 @@
 
     stack.innerHTML = '';
 
-    const req = addDays(selected, -30);
-    const rowReq = document.createElement('div'); rowReq.className='proj';
-    const chipReq = document.createElement('span'); chipReq.className='chip cback'; chipReq.textContent='Solic';
+    [[45,'Solic 45'],[30,'Solic 30']].forEach(([n,txt])=>{
+      const req = addDays(selected, -n);
+      const rowReq = document.createElement('div'); rowReq.className='proj';
+      const chipReq = document.createElement('span'); chipReq.className='chip cback'; chipReq.textContent=n;
 
-    const sLab  = document.createElement('span'); sLab.className='klabel'; sLab.textContent='Solicit:';
-    const sDate = document.createElement('span'); sDate.className='kdate';  sDate.textContent=fmt(req);
+      const sLab  = document.createElement('span'); sLab.className='klabel'; sLab.textContent='Solicit:';
+      const sDate = document.createElement('span'); sDate.className='kdate';  sDate.textContent=fmt(req);
 
-    const iLab  = document.createElement('span'); iLab.className='klabel'; iLab.textContent='Início:';
-    const iDate = document.createElement('span'); iDate.className='kdate';  iDate.textContent=fmt(selected);
+      const iLab  = document.createElement('span'); iLab.className='klabel'; iLab.textContent='Início:';
+      const iDate = document.createElement('span'); iDate.className='kdate';  iDate.textContent=fmt(selected);
 
-    rowReq.append(chipReq, sLab, sDate, iLab, iDate);
-    stack.appendChild(rowReq);
+      rowReq.append(chipReq, sLab, sDate, iLab, iDate);
+      stack.appendChild(rowReq);
+    });
 
     items.forEach(it => {
       const row = document.createElement('div'); row.className = 'proj';
